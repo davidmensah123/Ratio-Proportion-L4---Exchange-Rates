@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Exchange Rates Calculations</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Kalam -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- MathJax for rendering TeX formulas (Strict \( \) inline delimiters to avoid $ USD collision) -->
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['\\(', '\\)']],
+                displayMath: [['\\[', '\\]']]
+            },
+            options: {
+                enableMenu: false
+            }
+        };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .handwritten {
+            font-family: 'Kalam', cursive;
+        }
+        /* Grey school graph grid background */
+        .grid-bg {
+            background-color: #f1f5f9; /* slate-100 */
+            background-image: 
+                linear-gradient(to right, rgba(148, 163, 184, 0.2) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(148, 163, 184, 0.2) 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+        /* Custom scrollbar styling */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="grid-bg min-h-screen text-slate-800 flex flex-col pb-12">
+
+    <!-- Header Tracker -->
+    <header class="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b-4 border-emerald-600 shadow-md px-6 py-4">
+        <div class="max-w-7xl mx-auto flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+            <div>
+                <h1 class="text-2xl md:text-3xl font-black text-slate-900 tracking-tight flex items-center gap-2 mt-1">
+                    <i class="fa-solid fa-money-bill-transfer text-emerald-600"></i> Exchange Rates
+                </h1>
+                <p class="text-xs text-slate-500 font-semibold mt-0.5">Multiplicative Reasoning, Unit Conversion, Commission & Market Fluctuations</p>
+            </div>
+            
+            <!-- Dynamic progress tracker -->
+            <div class="flex items-center gap-4 bg-slate-50 border-2 border-slate-200 rounded-xl p-3 shadow-inner">
+                <div class="text-right">
+                    <p class="text-[10px] text-slate-500 font-bold uppercase tracking-wider">Milestones Met</p>
+                    <p class="text-sm font-extrabold text-emerald-800" id="progress-score">0 / 31 Tasks Completed</p>
+                </div>
+                <div class="w-24 md:w-32 bg-slate-200 h-3.5 rounded-full overflow-hidden relative border border-slate-300">
+                    <div id="progress-bar-fill" class="bg-emerald-600 h-full w-0 transition-all duration-700"></div>
+                </div>
+                <div class="pl-2 border-l-2 border-slate-300 text-center">
+                    <p class="text-[10px] text-slate-500 font-bold uppercase tracking-wider">Total Score</p>
+                    <p class="text-base font-black text-amber-500 flex items-center justify-center gap-1">
+                        <i class="fa-solid fa-star animate-pulse"></i> 
+                        <span id="stars-count" class="text-slate-900">0</span>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Notification Toast Popup -->
+    <div id="notification-toast" class="fixed top-24 right-4 z-50 max-w-sm w-full bg-slate-900 text-white p-4 rounded-xl shadow-2xl border-2 border-emerald-500 transform translate-x-full opacity-0 transition-all duration-300 pointer-events-none flex items-start gap-3">
+        <div class="p-1 rounded-full bg-emerald-600" id="toast-icon">
+            <i class="fa-solid fa-circle-info"></i>
+        </div>
+        <div>
+            <h4 class="font-bold text-sm" id="toast-title">Notice</h4>
+            <p class="text-xs text-slate-300 mt-0.5" id="toast-message">Feedback statement.</p>
+        </div>
+    </div>
+
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 md:px-8 mt-8 space-y-8">
+
+        <!-- Objectives Card -->
+        <section class="bg-emerald-50/90 backdrop-blur-sm border-2 border-emerald-200 rounded-2xl p-6 relative overflow-hidden shadow-sm">
+            <div class="absolute top-0 right-0 w-32 h-32 bg-emerald-100/50 rounded-full -mr-8 -mt-8 flex items-center justify-center">
+                <i class="fa-solid fa-globe text-emerald-300 text-6xl"></i>
+            </div>
+            <div class="flex items-start gap-4">
+                <div class="w-12 h-12 rounded-xl bg-emerald-600 flex items-center justify-center text-white text-xl shadow-md shrink-0">
+                    <i class="fa-solid fa-bullseye"></i>
+                </div>
+                <div class="z-10 w-full">
+                    <h2 class="text-xl font-bold text-slate-900 tracking-tight">Learning Objectives</h2>
+                    <p class="text-xs text-emerald-900 font-semibold mt-1">Master global financial conversions and multiplicative ratios:</p>
+                    <ul class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-4 text-xs font-semibold text-slate-700">
+                        <li class="flex items-center gap-3 bg-white/80 backdrop-blur-sm px-3.5 py-2.5 rounded-xl border border-emerald-100 shadow-sm">
+                            <span class="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center text-[10px] shrink-0 font-extrabold">✓</span>
+                            <span>Convert between currencies using <strong>multiplicative ratio tables</strong> (\(\text{Foreign} = \text{Base} \times \text{Rate}\)).</span>
+                        </li>
+                        <li class="flex items-center gap-3 bg-white/80 backdrop-blur-sm px-3.5 py-2.5 rounded-xl border border-emerald-100 shadow-sm">
+                            <span class="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center text-[10px] shrink-0 font-extrabold">✓</span>
+                            <span>Compare prices in different countries by standardising to a <strong>common base currency</strong>.</span>
+                        </li>
+                        <li class="flex items-center gap-3 bg-white/80 backdrop-blur-sm px-3.5 py-2.5 rounded-xl border border-emerald-100 shadow-sm">
+                            <span class="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center text-[10px] shrink-0 font-extrabold">✓</span>
+                            <span>Evaluate foreign exchange deals with <strong>flat and percentage commission fees</strong> or banknote limits.</span>
+                        </li>
+                        <li class="flex items-center gap-3 bg-white/80 backdrop-blur-sm px-3.5 py-2.5 rounded-xl border border-emerald-100 shadow-sm">
+                            <span class="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center text-[10px] shrink-0 font-extrabold">✓</span>
+                            <span>Analyse <strong>market exchange rate fluctuations</strong> and multi-item holiday budgets.</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 1: Starter Drills -->
+        <section class="bg-white rounded-2xl border-2 border-slate-200 shadow-lg p-6 relative overflow-hidden">
+            <div class="absolute top-0 left-0 w-3 h-full bg-emerald-600"></div>
+            <div class="flex items-center gap-3 mb-6">
+                <div class="w-10 h-10 rounded-xl bg-emerald-50 flex items-center justify-center text-emerald-700 text-xl font-black">1</div>
+                <div>
+                    <h2 class="text-xl font-bold text-slate-900">Starter</h2>
+                    <p class="text-sm text-slate-500">Unit conversions, unit pricing, and decimal multiplication scaling.</p>
+                </div>
+            </div>
+
+            <!-- Task 1: Unit Scaling Drills -->
+            <div class="bg-slate-50 p-5 rounded-xl border border-slate-200 space-y-4 mb-6">
+                <span class="px-2.5 py-0.5 bg-emerald-600 text-white rounded font-bold text-[10px] uppercase">Task 1: Length & Unit Price Scaling</span>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs font-bold">
+                    <!-- Part A: Length Conversion -->
+                    <div class="bg-white p-4 rounded-xl border border-slate-200 space-y-3">
+                        <p class="text-slate-800">a) 1 yard = 3 feet. Convert the following:</p>
+                        <div class="space-y-2">
+                            <div class="flex items-center justify-between bg-slate-50 p-2 rounded-lg border">
+                                <span>6 yards in feet:</span>
+                                <div class="flex items-center gap-1.5">
+                                    <i class="fa-solid fa-circle-notch text-slate-300" id="icon-st-1a"></i>
+                                    <input type="number" id="st-1a" placeholder="Feet" class="w-20 border p-1 rounded text-center font-mono">
+                                    <button onclick="checkNumItem('st-1a', 18)" class="px-2 py-1 bg-emerald-600 text-white text-[10px] rounded hover:bg-emerald-700">Mark</button>
+                                </div>
+                            </div>
+                            <div class="flex items-center justify-between bg-slate-50 p-2 rounded-lg border">
+                                <span>150 feet in yards:</span>
+                                <div class="flex items-center gap-1.5">
+                                    <i class="fa-solid fa-circle-notch text-slate-300" id="icon-st-1c"></i>
+                                    <input type="number" id="st-1c" placeholder="Yards" class="w-20 border p-1 rounded text-center font-mono">
+                                    <button onclick="checkNumItem('st-1c', 50)" class="px-2 py-1 bg-emerald-600 text-white text-[10px] rounded hover:bg-emerald-700">Mark</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Part B: Unit Pricing -->
+                    <div class="bg-white p-4 rounded-xl border border-slate-200 space-y-3">
+                        <p class="text-slate-800">b) 8 pens cost £2.80. Calculate:</p>
+                        <div class="space-y-2">
+                            <div class="flex items-center justify-between bg-slate-50 p-2 rounded-lg border">
+                                <span>Cost of 24 pens:</span>
+                                <div class="flex items-center gap-1.5">
+                                    <i class="fa-solid fa-circle-notch text-slate-300" id="icon-st-2a"></i>
+                                    <input type="number" id="st-2a" step="0.01" placeholder="Amount" class="w-20 border p-1 rounded text-center font-mono">
+                                    <button onclick="checkNumItem('st-2a', 8.40)" class="px-2 py-1 bg-emerald-600 text-white text-[10px] rounded hover:bg-emerald-700">Mark</button>
+                                </div>
+                            </div>
+                            <div class="flex items-center justify-between bg-slate-50 p-2 rounded-lg border">
+                                <span>Number of pens for £16.80:</span>
+                                <div class="flex items-center gap-1.5">
+                                    <i class="fa-solid fa-circle-notch text-slate-300" id="icon-st-2c"></i>
+                                    <input type="number" id="st-2c" placeholder="Pens" class="w-20 border p-1 rounded text-center font-mono">
+                                    <button onclick="checkNumItem('st-2c', 48)" class="px-2 py-1 bg-emerald-600 text-white text-[10px] rounded hover:bg-emerald-700">Mark</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Task 2: Arithmetic Place Value Scaling -->
+            <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3 text-xs font-bold">
+                <span class="px-2.5 py-0.5 bg-emerald-600 text-white rounded text-[10px] uppercase">Task 2: Given \(28 \times 135 = 3780\), deduce the value of:</span>
+                
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                    <div class="bg-white p-2.5 rounded-lg border flex items-center justify-between">
+                        <span>a) \(28 \times 1350\):</span>
+                        <div class="flex items-center gap-1">
+                            <i class="fa-solid fa-circle-notch text-slate-300" id="icon-sc-a"></i>
+                            <input type="number" id="sc-a" placeholder="Value" class="w-24 border p-1 rounded text-center font-mono">
+                            <button onclick="checkNumItem('sc-a', 37800)" class="px-2 py-1 bg-emerald-600 text-white text-[10px] rounded hover:bg-emerald-700">Mark</button>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-2.5 rounded-lg border flex items-center justify-between">
+                        <span>b) \(378.0 \div 135\):</span>
+                        <div class="flex items-center gap-1">
+                            <i class="fa-solid fa-circle-notch text-slate-300" id="icon-sc-c"></i>
+                            <input type="number" id="sc-c" step="0.1" placeholder="Value" class="w-24 border p-1 rounded text-center font-mono">
+                            <button onclick="checkNumItem('sc-c', 2.8)" class="px-2 py-1 bg-emerald-600 text-white text-[10px] rounded hover:bg-emerald-700">Mark</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 2: Understanding Exchange Rates & Interactive Sandbox -->
+        <section class="bg-white rounded-2xl border-2 border-slate-200 shadow-lg p-6 relative overflow-hidden">
+            <div class="absolute top-0 left-0 w-3 h-full bg-blue-600"></div>
+            <div class="flex items-center gap-3 mb-6">
+                <div class="w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center text-blue-700 text-xl font-black">2</div>
+                <div>
+                    <h2 class="text-xl font-bold text-slate-900">Exchange Rates as Multiplicative Ratios</h2>
+                    <p class="text-sm text-slate-500">Understanding currency pairs, direct scaling, and ratio table conversions.</p>
+                </div>
+            </div>
+
+            <!-- Global Currency Visual Graphic -->
+            <div class="bg-slate-900 text-white p-6 rounded-2xl border-4 border-slate-700 mb-8 grid grid-cols-1 md:grid-cols-3 gap-6 items-center">
+                <!-- SVG World Currency Globe -->
+                <div class="flex justify-center">
+                    <svg class="w-40 h-36" viewBox="0 0 200 180" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <circle cx="100" cy="90" r="70" stroke="#38bdf8" stroke-width="4" fill="#0f172a"/>
+                        <path d="M30 90 H170 M100 20 V160 M45 50 Q100 80 155 50 M45 130 Q100 100 155 130" stroke="#0284c7" stroke-width="2" stroke-dasharray="4 4"/>
+                        <!-- Currency Symbols floating -->
+                        <text x="70" y="75" fill="#f59e0b" font-size="28" font-weight="bold">£</text>
+                        <text x="115" y="80" fill="#10b981" font-size="28" font-weight="bold">$</text>
+                        <text x="65" y="125" fill="#6366f1" font-size="28" font-weight="bold">€</text>
+                        <text x="110" y="130" fill="#ec4899" font-size="28" font-weight="bold">¥</text>
+                    </svg>
+                </div>
+
+                <div class="md:col-span-2 space-y-3 text-xs">
+                    <span class="px-2.5 py-0.5 bg-blue-500 text-white font-extrabold text-[10px] uppercase rounded">Key Concept</span>
+                    <h3 class="text-base font-bold text-blue-300">How Currency Conversions Work</h3>
+                    <p class="text-slate-300 leading-relaxed">
+                        An exchange rate is a direct proportional multiplier between two currencies.
+                        If \(\mathbf{£1 = \$1.30}\), then to change <strong>Pounds to Dollars</strong> we multiply by \(1.30\). To change <strong>Dollars back to Pounds</strong>, we perform the inverse operation: divide by \(1.30\).
+                    </p>
+                    <div class="grid grid-cols-2 gap-3 pt-2 text-slate-800 font-bold">
+                        <div class="bg-white p-2.5 rounded-xl border border-slate-200 text-center">
+                            <span class="block text-slate-500 text-[10px]">Base to Foreign</span>
+                            <span class="text-blue-600 text-xs">Multiply (\(\times \text{Rate}\))</span>
+                        </div>
+                        <div class="bg-white p-2.5 rounded-xl border border-slate-200 text-center">
+                            <span class="block text-slate-500 text-[10px]">Foreign to Base</span>
+                            <span class="text-emerald-600 text-xs">Divide (\(\div \text{Rate}\))</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Interactive Currency Converter Sandbox -->
+            <div class="bg-slate-50 p-5 rounded-xl border border-slate-200 space-y-4">
+                <div class="flex items-center justify-between flex-wrap gap-2">
+                    <span class="px-2.5 py-0.5 bg-blue-600 text-white rounded font-bold text-[10px] uppercase">Interactive Live Converter & Ratio Table</span>
+                    <span class="text-[11px] text-slate-500 font-bold">Set exchange rate and amount to see dynamic workings:</span>
+                </div>
+
+                <div class="bg-white p-4 rounded-xl border border-slate-200 space-y-4 text-xs">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div>
+                            <label class="text-[10px] text-slate-500 font-bold block">Base Currency Symbol</label>
+                            <input type="text" id="sb-symbol1" value="£" class="w-full border rounded p-1.5 font-mono text-center font-bold" oninput="updateCurrencySandbox()">
+                        </div>
+                        <div>
+                            <label class="text-[10px] text-slate-500 font-bold block">Foreign Currency Symbol</label>
+                            <input type="text" id="sb-symbol2" value="$" class="w-full border rounded p-1.5 font-mono text-center font-bold" oninput="updateCurrencySandbox()">
+                        </div>
+                        <div>
+                            <label class="text-[10px] text-slate-500 font-bold block">Exchange Rate (\(1\text{ Base} = X\text{ Foreign}\))</label>
+                            <input type="number" id="sb-rate" value="1.30" step="0.01" class="w-full border rounded p-1.5 font-mono text-center font-bold" oninput="updateCurrencySandbox()">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+                        <div>
+                            <label class="text-[10px] text-slate-500 font-bold block">Input Base Amount</label>
+                            <input type="number" id="sb-amount1" value="250" class="w-full border rounded p-2 font-mono font-bold text-base" oninput="updateCurrencySandbox()">
+                        </div>
+                        <div>
+                            <label class="text-[10px] text-slate-500 font-bold block">Calculated Result</label>
+                            <div id="sb-output-res" class="bg-slate-900 text-emerald-400 p-2 rounded font-mono font-bold text-base text-center">
+                                $325.00
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Ratio Table Preview -->
+                    <div class="bg-slate-100 p-3 rounded-xl border border-slate-300 font-mono text-center space-y-1">
+                        <span class="text-[10px] text-slate-500 font-bold font-sans uppercase block">Generated Proportional Table</span>
+                        <div id="sb-table-view" class="grid grid-cols-4 gap-2 text-xs">
+                            <!-- Populated via JS -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 3: Bureau de Change & Comparing Prices -->
+        <section class="bg-white rounded-2xl border-2 border-slate-200 shadow-lg p-6 relative overflow-hidden">
+            <div class="absolute top-0 left-0 w-3 h-full bg-amber-500"></div>
+            <div class="flex items-center gap-3 mb-6">
+                <div class="w-10 h-10 rounded-xl bg-amber-50 flex items-center justify-center text-amber-700 text-xl font-black">3</div>
+                <div>
+                    <h2 class="text-xl font-bold text-slate-900">Bureau de Change Diagnostics & Price Comparison</h2>
+                    <p class="text-sm text-slate-500">Spotting errors at exchange desks and comparing item costs across borders.</p>
+                </div>
+            </div>
+
+            <!-- Spot the Mistake Scenario -->
+            <div class="bg-amber-50 border-2 border-amber-200 p-5 rounded-2xl mb-8 space-y-4 text-xs">
+                <span class="px-2.5 py-0.5 bg-amber-600 text-white font-bold rounded text-[10px] uppercase">Bureau de Change Check</span>
+                <p class="font-bold text-amber-900 text-sm">Basma, Maria, and Hannah are exchanging currency at a bank counter. One person received an INCORRECT amount! Who was given the wrong amount?</p>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-slate-800 font-mono">
+                    <div class="bg-white p-3.5 rounded-xl border border-amber-200 space-y-2">
+                        <span class="font-bold text-amber-900 font-sans block">Basma's Exchange</span>
+                        <p>Exchanged £5 for €6.00.</p>
+                        <p class="text-slate-500 text-[11px]">Exchange rate: £1 = €1.20</p>
+                        <p class="text-emerald-700 font-bold">£5 \(\times\) 1.20 = €6.00 (Correct)</p>
+                    </div>
+
+                    <div class="bg-white p-3.5 rounded-xl border border-amber-200 space-y-2">
+                        <span class="font-bold text-amber-900 font-sans block">Maria's Exchange</span>
+                        <p>Exchanged $10 for €8.50.</p>
+                        <p class="text-slate-500 text-[11px]">Exchange rate: $1 = €0.85</p>
+                        <p class="text-emerald-700 font-bold">$10 \(\times\) 0.85 = €8.50 (Correct)</p>
+                    </div>
+
+                    <div class="bg-white p-3.5 rounded-xl border border-amber-200 space-y-2">
+                        <span class="font-bold text-amber-900 font-sans block">Hannah's Exchange</span>
+                        <p>Exchanged £10 for $12.50.</p>
+                        <p class="text-slate-500 text-[11px]">Exchange rate: £1 = $1.30</p>
+                        <p class="text-rose-600 font-bold">Incorrect! Should be $13.00.</p>
+                    </div>
+                </div>
+
+                <div class="bg-white p-3 rounded-xl border border-amber-300 flex items-center justify-between">
+                    <span class="font-bold text-slate-800">Who received the incorrect amount?</span>
+                    <div class="flex items-center gap-2">
+                        <i class="fa-solid fa-circle-notch text-slate-300" id="icon-bm-err"></i>
+                        <input type="text" id="bm-err" placeholder="Name" class="w-28 border p-1 rounded text-center font-mono">
+                        <button onclick="checkTextExact('bm-err', ['hannah'])" class="px-3 py-1 bg-amber-600 text-white text-[10px] rounded hover:bg-amber-700">Mark</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Worked Examples & Practice: Price Comparisons -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs font-bold mb-6">
+                <!-- Example 1: Guitar in Czechia vs Scotland -->
+                <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
+                    <span class="px-2.5 py-0.5 bg-blue-600 text-white rounded text-[10px] uppercase">Worked Example 1: International Price Comparison</span>
+                    <p class="text-slate-800">
+                        Louise went on holiday to Czechia and bought a guitar for <strong>10,200 koruna</strong>.
+                        At home in Scotland, an identical guitar costs <strong>£320</strong>.
+                        The exchange rate is <strong>£1 = 29.50 koruna</strong>.
+                    </p>
+                    <div class="bg-white p-3 rounded-lg border space-y-2 font-mono text-[11px]">
+                        <div class="flex items-center justify-between">
+                            <span class="text-blue-700">Scotland price in Koruna (\(320 \times 29.50\)):</span>
+                            <div class="flex items-center gap-1">
+                                <i class="fa-solid fa-circle-notch text-slate-300" id="icon-ex1-p1"></i>
+                                <input type="number" id="ex1-p1" placeholder="Koruna" class="w-24 border p-1 rounded text-center font-mono">
+                                <button onclick="checkNumItem('ex1-p1', 9440)" class="px-2 py-0.5 bg-blue-600 text-white text-[10px] rounded hover:bg-blue-700">Mark</button>
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-slate-700">Difference in Koruna (\(10,200 - 9440\)):</span>
+                            <div class="flex items-center gap-1">
+                                <i class="fa-solid fa-circle-notch text-slate-300" id="icon-ex1-diff"></i>
+                                <input type="number" id="ex1-diff" placeholder="Difference" class="w-24 border p-1 rounded text-center font-mono">
+                                <button onclick="checkNumItem('ex1-diff', 760)" class="px-2 py-0.5 bg-blue-600 text-white text-[10px] rounded hover:bg-blue-700">Mark</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Example 2: Games Console in Italy vs Poland -->
+                <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
+                    <span class="px-2.5 py-0.5 bg-blue-600 text-white rounded text-[10px] uppercase">Worked Example 2: Comparing in Polish Złoty</span>
+                    <p class="text-slate-800">
+                        A games console costs <strong>540 euros (€540)</strong> in Italy and <strong>2300 złoty</strong> in Poland.
+                        The exchange rate is <strong>1 euro = 4.35 złoty</strong>.
+                    </p>
+                    <div class="bg-white p-3 rounded-lg border space-y-2 font-mono text-[11px]">
+                        <div class="flex items-center justify-between">
+                            <span class="text-blue-700">Italy price in Złoty (\(540 \times 4.35\)):</span>
+                            <div class="flex items-center gap-1">
+                                <i class="fa-solid fa-circle-notch text-slate-300" id="icon-ex2-p1"></i>
+                                <input type="number" id="ex2-p1" step="0.01" placeholder="Złoty" class="w-24 border p-1 rounded text-center font-mono">
+                                <button onclick="checkNumItem('ex2-p1', 2349)" class="px-2 py-0.5 bg-blue-600 text-white text-[10px] rounded hover:bg-blue-700">Mark</button>
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-slate-700">Difference in Złoty (\(2349 - 2300\)):</span>
+                            <div class="flex items-center gap-1">
+                                <i class="fa-solid fa-circle-notch text-slate-300" id="icon-ex2-diff"></i>
+                                <input type="number" id="ex2-diff" step="0.01" placeholder="Difference" class="w-24 border p-1 rounded text-center font-mono">
+                                <button onclick="checkNumItem('ex2-diff', 49)" class="px-2 py-0.5 bg-blue-600 text-white text-[10px] rounded hover:bg-blue-700">Mark</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Task Input for Section 3 -->
+            <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 text-xs font-bold space-y-3">
+                <span class="px-2.5 py-0.5 bg-amber-600 text-white rounded text-[10px] uppercase">Section 3 Practice Task: Cross-Currency Shoe Comparison</span>
+                <p class="text-slate-800">
+                    Fatima buys shoes in the USA for <strong>$54.60</strong> ($1 = £0.81).
+                    Hugo buys identical shoes in Thailand for <strong>2476 baht</strong> (£1 = 43.70 baht).
+                    Calculate the difference in cost between the two pairs of shoes in pounds (£).
+                </p>
+                <div class="bg-white p-3 rounded-lg border flex items-center justify-between max-w-md">
+                    <span>Difference in Pounds (£):</span>
+                    <div class="flex items-center gap-2">
+                        <i class="fa-solid fa-circle-notch text-slate-300" id="icon-sec3-q1"></i>
+                        <input type="number" id="sec3-q1" step="0.01" placeholder="Amount" class="w-28 border p-1 rounded text-center font-mono">
+                        <button onclick="checkNumItem('sec3-q1', 12.43)" class="px-3 py-1 bg-amber-600 text-white text-[10px] rounded hover:bg-amber-700">Mark</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 4: Commission, Banknote Denominations & Market Fluctuations -->
+        <section class="bg-white rounded-2xl border-2 border-slate-200 shadow-lg p-6 relative overflow-hidden">
+            <div class="absolute top-0 left-0 w-3 h-full bg-indigo-600"></div>
+            <div class="flex items-center gap-3 mb-6">
+                <div class="w-10 h-10 rounded-xl bg-indigo-50 flex items-center justify-center text-indigo-700 text-xl font-black">4</div>
+                <div>
+                    <h2 class="text-xl font-bold text-slate-900">Commission, Banknote Restrictions & Market Fluctuations</h2>
+                    <p class="text-sm text-slate-500">Evaluating transaction fees, note limits, and exchange rate changes over time.</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs mb-6">
+                <!-- Special Case 1: Commission Fees -->
+                <div class="bg-slate-900 text-white p-5 rounded-2xl border-4 border-slate-700 space-y-3">
+                    <span class="px-2.5 py-0.5 bg-indigo-500 text-white font-extrabold text-[10px] uppercase rounded">Case A: Exchange Deals with Commission</span>
+                    <p class="text-indigo-300 font-bold">Ravi exchanges £900 into Malaysian Ringgit.</p>
+                    <div class="space-y-2 font-mono text-[11px]">
+                        <div class="bg-slate-800 p-2.5 rounded-lg border border-slate-700">
+                            <span class="text-amber-400 font-sans block font-bold">Store A (£1 = 6.10 ringgit, £6 fee):</span>
+                            <p>Amount to convert: \(£900 - £6 = £894\)</p>
+                            <p>Ringgit received: \(894 \times 6.10 = \mathbf{5453.40\text{ MYR}}\)</p>
+                        </div>
+                        <div class="bg-slate-800 p-2.5 rounded-lg border border-slate-700">
+                            <span class="text-amber-400 font-sans block font-bold">Bank B (£1 = 6.02 ringgit, no fee):</span>
+                            <p>Ringgit received: \(900 \times 6.02 = \mathbf{5418.00\text{ MYR}}\)</p>
+                        </div>
+                        <p class="text-emerald-400 font-sans font-bold pt-1">Store A gives 35.40 Ringgit more!</p>
+                    </div>
+                </div>
+
+                <!-- Special Case 2: Restricted Banknotes -->
+                <div class="bg-slate-900 text-white p-5 rounded-2xl border-4 border-slate-700 space-y-3">
+                    <span class="px-2.5 py-0.5 bg-indigo-500 text-white font-extrabold text-[10px] uppercase rounded">Case B: Fixed Banknote Denominations</span>
+                    <p class="text-indigo-300 font-bold">Hawa exchanges £700 for Chinese Yuan (£1 = 9.12 Yuan). The bank ONLY has 100-yuan notes.</p>
+                    <div class="space-y-2 font-mono text-[11px]">
+                        <p>Total exact value: \(700 \times 9.12 = 6384\text{ Yuan}\)</p>
+                        <p>Number of 100-yuan notes: \(\lfloor 6384 \div 100 \rfloor = 63\text{ notes}\)</p>
+                        <p class="text-amber-300">Total cash given: \(63 \times 100 = 6300\text{ Yuan}\)</p>
+                        <p class="text-emerald-400 font-sans font-bold">Hawa receives 63 notes (with £9.21 remaining).</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Practice Interactive Tasks for Section 4 -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs font-bold mb-6">
+                <!-- Commission Task -->
+                <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
+                    <span class="px-2.5 py-0.5 bg-indigo-600 text-white rounded text-[10px] uppercase">Practice 4A: Commission Fee Comparison</span>
+                    <p class="text-slate-800">
+                        Vedant exchanges <strong>800 euros</strong> for Ghanaian Cedis. <br>
+                        • Store: 1 euro = 13.50 cedis (4% fee). <br>
+                        • Supermarket: 1 euro = 13.35 cedis (flat 6.50 euro fee). <br>
+                        Calculate the difference in total cedis received between the two deals.
+                    </p>
+                    <div class="bg-white p-2.5 rounded-lg border flex items-center justify-between">
+                        <span>Difference (Cedis):</span>
+                        <div class="flex items-center gap-1.5">
+                            <i class="fa-solid fa-circle-notch text-slate-300" id="icon-sec4-c1"></i>
+                            <input type="number" id="sec4-c1" step="0.01" placeholder="Cedis" class="w-28 border p-1 rounded text-center font-mono">
+                            <button onclick="checkNumItem('sec4-c1', 225.23)" class="px-2 py-1 bg-indigo-600 text-white text-[10px] rounded hover:bg-indigo-700">Mark</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Banknote Limit Tasks -->
+                <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
+                    <span class="px-2.5 py-0.5 bg-indigo-600 text-white rounded text-[10px] uppercase">Practice 4B: Banknote Caps</span>
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between bg-white p-2 rounded-lg border">
+                            <span>Hawa saves £600 for Chinese Yuan (£1 = 9.09 Yuan). Max 100-Yuan notes:</span>
+                            <div class="flex items-center gap-1">
+                                <i class="fa-solid fa-circle-notch text-slate-300" id="icon-sec4-c2a"></i>
+                                <input type="number" id="sec4-c2a" placeholder="Notes" class="w-20 border p-1 rounded text-center font-mono">
+                                <button onclick="checkNumItem('sec4-c2a', 54)" class="px-2 py-1 bg-indigo-600 text-white text-[10px] rounded hover:bg-indigo-700">Mark</button>
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between bg-white p-2 rounded-lg border">
+                            <span>Miguel saves 700 euros for Krone (1 euro = 7.43 Krone). Max 50-Krone notes:</span>
+                            <div class="flex items-center gap-1">
+                                <i class="fa-solid fa-circle-notch text-slate-300" id="icon-sec4-c2b"></i>
+                                <input type="number" id="sec4-c2b" placeholder="Notes" class="w-20 border p-1 rounded text-center font-mono">
+                                <button onclick="checkNumItem('sec4-c2b', 104)" class="px-2 py-1 bg-indigo-600 text-white text-[10px] rounded hover:bg-indigo-700">Mark</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Fluctuating Exchange Rates & Trip Expenditure -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs font-bold mb-6">
+                <!-- Fluctuating Rate Task -->
+                <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
+                    <span class="px-2.5 py-0.5 bg-indigo-600 text-white rounded text-[10px] uppercase">Practice 4C: Market Rate Fluctuations</span>
+                    <p class="text-slate-800">
+                        Harriet wants <strong>6100 Botswanan Pula</strong>. <br>
+                        Rate 1: $1 = 13.60 pula (\(6100 \div 13.60 = \$448.53\)). <br>
+                        Rate 2 (1 month later): $1 = 14.10 pula (\(6100 \div 14.10 = \$432.62\)). <br>
+                        How much less in dollars ($) does Harriet spend by waiting?
+                    </p>
+                    <div class="bg-white p-2.5 rounded-lg border flex items-center justify-between">
+                        <span>Savings in Dollars ($):</span>
+                        <div class="flex items-center gap-1.5">
+                            <i class="fa-solid fa-circle-notch text-slate-300" id="icon-sec4-fl1"></i>
+                            <input type="number" id="sec4-fl1" step="0.01" placeholder="Amount" class="w-28 border p-1 rounded text-center font-mono">
+                            <button onclick="checkNumItem('sec4-fl1', 15.91)" class="px-2 py-1 bg-indigo-600 text-white text-[10px] rounded hover:bg-indigo-700">Mark</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Multi-Step Trip Budget Task -->
+                <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
+                    <span class="px-2.5 py-0.5 bg-indigo-600 text-white rounded text-[10px] uppercase">Practice 4D: Multi-Step Trip Expenditure</span>
+                    <p class="text-slate-800">
+                        George travels from Scotland to Mexico. Flights = <strong>£1600</strong>. <br>
+                        Hotel = 7 nights at <strong>4100 pesos</strong>/night. Food = 5 days at <strong>897 pesos</strong>/day. <br>
+                        Rate: <strong>£1 = 21.90 pesos</strong>. Calculate total trip cost in pounds (£).
+                    </p>
+                    <div class="bg-white p-2.5 rounded-lg border flex items-center justify-between">
+                        <span>Total Trip Cost (£):</span>
+                        <div class="flex items-center gap-1.5">
+                            <i class="fa-solid fa-circle-notch text-slate-300" id="icon-sec4-tr1"></i>
+                            <input type="number" id="sec4-tr1" step="0.01" placeholder="£ Total" class="w-28 border p-1 rounded text-center font-mono">
+                            <button onclick="checkNumItem('sec4-tr1', 3115.30)" class="px-2 py-1 bg-indigo-600 text-white text-[10px] rounded hover:bg-indigo-700">Mark</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Deeper Thinking Challenge -->
+            <div class="bg-slate-50 p-5 rounded-xl border border-slate-200 space-y-3 text-xs font-bold">
+                <span class="px-2.5 py-0.5 bg-indigo-600 text-white rounded text-[10px] uppercase">Deeper Thinking: Exact Integer Currency Matches</span>
+                <p class="text-slate-800">Given <strong>£1 = $1.28</strong> and <strong>€1 = £0.84</strong>:</p>
+                
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="bg-white p-3 rounded-xl border space-y-2">
+                        <span class="block text-slate-800">1) Smallest integer £ equal to integer $:</span>
+                        <div class="space-y-1.5 font-mono">
+                            <div class="flex items-center justify-between">
+                                <span class="font-sans text-[11px]">Pounds (£):</span>
+                                <div class="flex items-center gap-1">
+                                    <i class="fa-solid fa-circle-notch text-slate-300" id="icon-dp-1-p"></i>
+                                    <input type="text" inputmode="numeric" id="dp-1-p" placeholder="Pounds" class="w-20 border p-1 rounded text-center font-mono">
+                                    <button onclick="checkNumItem('dp-1-p', 25)" class="px-1.5 py-0.5 bg-indigo-600 text-white text-[10px] rounded hover:bg-indigo-700">Mark</button>
+                                </div>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span class="font-sans text-[11px]">Dollars ($):</span>
+                                <div class="flex items-center gap-1">
+                                    <i class="fa-solid fa-circle-notch text-slate-300" id="icon-dp-1-d"></i>
+                                    <input type="text" inputmode="numeric" id="dp-1-d" placeholder="Dollars" class="w-20 border p-1 rounded text-center font-mono">
+                                    <button onclick="checkNumItem('dp-1-d', 32)" class="px-1.5 py-0.5 bg-indigo-600 text-white text-[10px] rounded hover:bg-indigo-700">Mark</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-3 rounded-xl border space-y-2">
+                        <span class="block text-slate-800">2) Smallest integer £ equal to integer €:</span>
+                        <div class="space-y-1.5 font-mono">
+                            <div class="flex items-center justify-between">
+                                <span class="font-sans text-[11px]">Pounds (£):</span>
+                                <div class="flex items-center gap-1">
+                                    <i class="fa-solid fa-circle-notch text-slate-300" id="icon-dp-2-p"></i>
+                                    <input type="text" inputmode="numeric" id="dp-2-p" placeholder="Pounds" class="w-20 border p-1 rounded text-center font-mono">
+                                    <button onclick="checkNumItem('dp-2-p', 21)" class="px-1.5 py-0.5 bg-indigo-600 text-white text-[10px] rounded hover:bg-indigo-700">Mark</button>
+                                </div>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span class="font-sans text-[11px]">Euros (€):</span>
+                                <div class="flex items-center gap-1">
+                                    <i class="fa-solid fa-circle-notch text-slate-300" id="icon-dp-2-e"></i>
+                                    <input type="text" inputmode="numeric" id="dp-2-e" placeholder="Euros" class="w-20 border p-1 rounded text-center font-mono">
+                                    <button onclick="checkNumItem('dp-2-e', 25)" class="px-1.5 py-0.5 bg-indigo-600 text-white text-[10px] rounded hover:bg-indigo-700">Mark</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-3 rounded-xl border space-y-2">
+                        <span class="block text-slate-800">3) Smallest integer $ equal to integer €:</span>
+                        <p class="text-[10px] text-slate-500 font-normal">Convert €1 to dollars via £: €1 = 0.84 &times; $1.28 = $1.0752 = <sup>672</sup>&frasl;<sub>625</sub></p>
+                        <div class="space-y-1.5 font-mono">
+                            <div class="flex items-center justify-between">
+                                <span class="font-sans text-[11px]">Dollars ($):</span>
+                                <div class="flex items-center gap-1">
+                                    <i class="fa-solid fa-circle-notch text-slate-300" id="icon-dp-3-d"></i>
+                                    <input type="text" inputmode="numeric" id="dp-3-d" placeholder="Dollars" class="w-20 border p-1 rounded text-center font-mono">
+                                    <button onclick="checkNumItem('dp-3-d', 672)" class="px-1.5 py-0.5 bg-indigo-600 text-white text-[10px] rounded hover:bg-indigo-700">Mark</button>
+                                </div>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span class="font-sans text-[11px]">Euros (€):</span>
+                                <div class="flex items-center gap-1">
+                                    <i class="fa-solid fa-circle-notch text-slate-300" id="icon-dp-3-e"></i>
+                                    <input type="text" inputmode="numeric" id="dp-3-e" placeholder="Euros" class="w-20 border p-1 rounded text-center font-mono">
+                                    <button onclick="checkNumItem('dp-3-e', 625)" class="px-1.5 py-0.5 bg-indigo-600 text-white text-[10px] rounded hover:bg-indigo-700">Mark</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 5: Comprehensive Progress Check -->
+        <section class="bg-white rounded-2xl border-2 border-slate-200 shadow-lg p-6 relative overflow-hidden">
+            <div class="absolute top-0 left-0 w-3 h-full bg-slate-800"></div>
+            <div class="flex items-center justify-between mb-6 flex-wrap gap-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center text-slate-800 text-xl font-black">5</div>
+                    <div>
+                        <h2 class="text-xl font-bold text-slate-900">Progress Check & Real-World Exam Tasks</h2>
+                        <p class="text-sm text-slate-500">Test your mastery across multi-currency tables, travel budgets, and rate fluctuations.</p>
+                    </div>
+                </div>
+                <button onclick="revealAllProgressSolutions()" class="px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-xl font-bold text-xs transition-all shadow flex items-center gap-2">
+                    <i class="fa-solid fa-eye"></i> Show All Solutions
+                </button>
+            </div>
+
+            <!-- Currency Reference Banner for Q1 & Q2 -->
+            <div class="bg-slate-100 p-3 rounded-xl border border-slate-300 text-xs font-mono mb-6 text-center">
+                <span class="font-bold font-sans text-slate-700 block mb-1">Exchange Rates Table (£1 = )</span>
+                <span class="text-emerald-700">0.52 rial (Oman) | 1.15 franc (Switzerland) | 2.35 lev (Bulgaria) | 9.10 yuan (China) | 22.50 rand (S. Africa)</span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 text-xs">
+                <!-- Q1a: £5 into yuan -->
+                <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3 flex flex-col justify-between">
+                    <div>
+                        <span class="px-2 py-0.5 bg-slate-800 text-white rounded font-bold text-[10px]">1a. Convert £5 into Yuan</span>
+                        <p class="font-bold text-slate-800 mt-2">Rate: £1 = 9.10 yuan.</p>
+                    </div>
+                    <div class="bg-white p-2.5 rounded-lg border flex items-center justify-between">
+                        <i class="fa-solid fa-circle-notch text-slate-300" id="icon-pr-1a"></i>
+                        <input type="number" id="pr-1a" step="0.01" placeholder="Yuan" class="w-28 border p-1 rounded text-center font-mono">
+                        <button onclick="checkNumItem('pr-1a', 45.50)" class="px-2.5 py-1 bg-slate-800 text-white text-[10px] rounded hover:bg-slate-900">Mark</button>
+                    </div>
+                </div>
+
+                <!-- Q1b: £20 into rial -->
+                <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3 flex flex-col justify-between">
+                    <div>
+                        <span class="px-2 py-0.5 bg-slate-800 text-white rounded font-bold text-[10px]">1b. Convert £20 into Rial</span>
+                        <p class="font-bold text-slate-800 mt-2">Rate: £1 = 0.52 rial.</p>
+                    </div>
+                    <div class="bg-white p-2.5 rounded-lg border flex items-center justify-between">
+                        <i class="fa-solid fa-circle-notch text-slate-300" id="icon-pr-1b"></i>
+                        <input type="number" id="pr-1b" step="0.01" placeholder="Rial" class="w-28 border p-1 rounded text-center font-mono">
+                        <button onclick="checkNumItem('pr-1b', 10.40)" class="px-2.5 py-1 bg-slate-800 text-white text-[10px] rounded hover:bg-slate-900">Mark</button>
+                    </div>
+                </div>
+
+                <!-- Q1c: 23 franc into pounds -->
+                <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3 flex flex-col justify-between">
+                    <div>
+                        <span class="px-2 py-0.5 bg-slate-800 text-white rounded font-bold text-[10px]">1c. Convert 23 Franc into £</span>
+                        <p class="font-bold text-slate-800 mt-2">Rate: £1 = 1.15 franc.</p>
+                    </div>
+                    <div class="bg-white p-2.5 rounded-lg border flex items-center justify-between">
+                        <i class="fa-solid fa-circle-notch text-slate-300" id="icon-pr-1c"></i>
+                        <input type="number" id="pr-1c" step="0.01" placeholder="£" class="w-28 border p-1 rounded text-center font-mono">
+                        <button onclick="checkNumItem('pr-1c', 20.00)" class="px-2.5 py-1 bg-slate-800 text-white text-[10px] rounded hover:bg-slate-900">Mark</button>
+                    </div>
+                </div>
+
+                <!-- Q2a: 90 rand into lev -->
+                <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3 flex flex-col justify-between">
+                    <div>
+                        <span class="px-2 py-0.5 bg-indigo-600 text-white rounded font-bold text-[10px]">2a. Convert 90 Rand into Lev</span>
+                        <p class="font-bold text-slate-800 mt-2">Cross-currency conversion via £.</p>
+                    </div>
+                    <div class="bg-white p-2.5 rounded-lg border flex items-center justify-between">
+                        <i class="fa-solid fa-circle-notch text-slate-300" id="icon-pr-2a"></i>
+                        <input type="number" id="pr-2a" step="0.01" placeholder="Lev" class="w-28 border p-1 rounded text-center font-mono">
+                        <button onclick="checkNumItem('pr-2a', 9.40)" class="px-2.5 py-1 bg-indigo-600 text-white text-[10px] rounded hover:bg-indigo-700">Mark</button>
+                    </div>
+                </div>
+
+                <!-- Q2b: 10.4 rial into franc -->
+                <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3 flex flex-col justify-between">
+                    <div>
+                        <span class="px-2 py-0.5 bg-indigo-600 text-white rounded font-bold text-[10px]">2b. Convert 10.4 Rial into Franc</span>
+                        <p class="font-bold text-slate-800 mt-2">Cross-currency conversion via £.</p>
+                    </div>
+                    <div class="bg-white p-2.5 rounded-lg border flex items-center justify-between">
+                        <i class="fa-solid fa-circle-notch text-slate-300" id="icon-pr-2b"></i>
+                        <input type="number" id="pr-2b" step="0.01" placeholder="Franc" class="w-28 border p-1 rounded text-center font-mono">
+                        <button onclick="checkNumItem('pr-2b', 23.00)" class="px-2.5 py-1 bg-indigo-600 text-white text-[10px] rounded hover:bg-indigo-700">Mark</button>
+                    </div>
+                </div>
+
+                <!-- Q3: Kazakhstani Tenge vs Hungarian Forint -->
+                <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3 flex flex-col justify-between">
+                    <div>
+                        <span class="px-2 py-0.5 bg-indigo-600 text-white rounded font-bold text-[10px]">3. Phone Price Difference</span>
+                        <p class="font-bold text-slate-800 mt-2">1 Forint = 1.35 Tenge. Phone costs 26,000 Tenge in Kazakhstan and 19,000 Forint in Hungary. Difference in Tenge?</p>
+                    </div>
+                    <div class="bg-white p-2.5 rounded-lg border flex items-center justify-between">
+                        <i class="fa-solid fa-circle-notch text-slate-300" id="icon-pr-3"></i>
+                        <input type="number" id="pr-3" placeholder="Tenge" class="w-28 border p-1 rounded text-center font-mono">
+                        <button onclick="checkNumItem('pr-3', 350)" class="px-2.5 py-1 bg-indigo-600 text-white text-[10px] rounded hover:bg-indigo-700">Mark</button>
+                    </div>
+                </div>
+
+                <!-- Q4: Restricted Banknotes (£20 notes) -->
+                <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3 flex flex-col justify-between">
+                    <div>
+                        <span class="px-2 py-0.5 bg-emerald-600 text-white rounded font-bold text-[10px]">4. Return from Malaysia</span>
+                        <p class="font-bold text-slate-800 mt-2">Logan has 950 Ringgit (£1 = 5.80 Ringgit). Bank only gives £20 notes. Max number of £20 notes?</p>
+                    </div>
+                    <div class="bg-white p-2.5 rounded-lg border flex items-center justify-between">
+                        <i class="fa-solid fa-circle-notch text-slate-300" id="icon-pr-4"></i>
+                        <input type="number" id="pr-4" placeholder="Notes" class="w-28 border p-1 rounded text-center font-mono">
+                        <button onclick="checkNumItem('pr-4', 8)" class="px-2.5 py-1 bg-emerald-600 text-white text-[10px] rounded hover:bg-emerald-700">Mark</button>
+                    </div>
+                </div>
+
+                <!-- Q5: Unspent Currency Return -->
+                <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3 flex flex-col justify-between">
+                    <div>
+                        <span class="px-2 py-0.5 bg-emerald-600 text-white rounded font-bold text-[10px]">5. Abdi's Unspent Euros</span>
+                        <p class="font-bold text-slate-800 mt-2">Abdi converts £120 at £1 = €1.15. Spends €70. Converts remaining back at £1 = €1.20. Pounds returned?</p>
+                    </div>
+                    <div class="bg-white p-2.5 rounded-lg border flex items-center justify-between">
+                        <i class="fa-solid fa-circle-notch text-slate-300" id="icon-pr-5"></i>
+                        <input type="number" id="pr-5" step="0.01" placeholder="£" class="w-28 border p-1 rounded text-center font-mono">
+                        <button onclick="checkNumItem('pr-5', 56.67)" class="px-2.5 py-1 bg-emerald-600 text-white text-[10px] rounded hover:bg-emerald-700">Mark</button>
+                    </div>
+                </div>
+
+                <!-- Q6: Boots Price Comparison -->
+                <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3 flex flex-col justify-between">
+                    <div>
+                        <span class="px-2 py-0.5 bg-emerald-600 text-white rounded font-bold text-[10px]">6. Best Value City for Boots</span>
+                        <p class="font-bold text-slate-800 mt-2">London (£110), Geneva (180 CHF), Paris (160 EUR). (£1 = 1.35 CHF, £1 = 1.25 EUR). Best city?</p>
+                    </div>
+                    <div class="bg-white p-2.5 rounded-lg border flex items-center justify-between">
+                        <i class="fa-solid fa-circle-notch text-slate-300" id="icon-pr-6"></i>
+                        <input type="text" id="pr-6" placeholder="City" class="w-28 border p-1 rounded text-center font-mono">
+                        <button onclick="checkTextExact('pr-6', ['london'])" class="px-2.5 py-1 bg-emerald-600 text-white text-[10px] rounded hover:bg-emerald-700">Mark</button>
+                    </div>
+                </div>
+
+                <!-- Q7: Canadian Trip Total Expenditure -->
+                <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3 flex flex-col justify-between md:col-span-2 lg:col-span-3">
+                    <div>
+                        <span class="px-2 py-0.5 bg-rose-600 text-white rounded font-bold text-[10px]">7. Andy's Canadian Holiday Total Cost</span>
+                        <p class="font-bold text-slate-800 mt-2">
+                            Andy goes to Canada for 10 nights. Flights cost £1200. Hotel costs $180/night. Wi-Fi costs $6/day for 8 days.
+                            Exchange rate: £1 = $1.75 CAD. Work out the total cost in pounds (£).
+                        </p>
+                    </div>
+                    <div class="bg-white p-2.5 rounded-lg border flex items-center justify-between max-w-md">
+                        <i class="fa-solid fa-circle-notch text-slate-300" id="icon-pr-7"></i>
+                        <input type="number" id="pr-7" step="0.01" placeholder="£ Total" class="w-36 border p-1 rounded text-center font-mono">
+                        <button onclick="checkNumItem('pr-7', 2256.00)" class="px-2.5 py-1 bg-rose-600 text-white text-[10px] font-bold rounded hover:bg-rose-700">Mark</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="mt-12 text-center text-[10px] text-slate-400 py-6 border-t border-slate-200 max-w-7xl mx-auto w-full px-6 flex justify-between items-center">
+        <p>&copy; STEMATRIX EDUCATION</p>
+    </footer>
+
+    <!-- JavaScript Application Logic -->
+    <script>
+        let score = 0;
+        const maxScorePossible = 31;
+        const solvedTasks = new Set();
+
+        window.onload = function() {
+            updateProgressMetrics();
+            updateCurrencySandbox();
+
+            // Enable Enter key submission for all input fields
+            document.querySelectorAll('input').forEach(input => {
+                input.addEventListener('keydown', function(e) {
+                    if (e.key === 'Enter') {
+                        const btn = this.parentElement.querySelector('button');
+                        if (btn) btn.click();
+                    }
+                });
+            });
+        };
+
+        function triggerToast(title, message, isSuccess = true) {
+            const toast = document.getElementById("notification-toast");
+            const tIcon = document.getElementById("toast-icon");
+            const tTitle = document.getElementById("toast-title");
+            const tMsg = document.getElementById("toast-message");
+
+            if (!toast || !tIcon || !tTitle || !tMsg) return;
+
+            tTitle.textContent = title;
+            tMsg.textContent = message;
+
+            if (isSuccess) {
+                toast.className = toast.className.replace("border-indigo-500", "border-emerald-500").replace("border-rose-500", "border-emerald-500");
+                tIcon.className = "p-1 rounded-full bg-emerald-600 text-white flex items-center justify-center";
+                tIcon.innerHTML = `<i class="fa-solid fa-circle-check"></i>`;
+            } else {
+                toast.className = toast.className.replace("border-emerald-500", "border-rose-500").replace("border-indigo-500", "border-rose-500");
+                tIcon.className = "p-1 rounded-full bg-rose-600 text-white flex items-center justify-center";
+                tIcon.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i>`;
+            }
+
+            toast.classList.remove("translate-x-full", "opacity-0");
+            setTimeout(() => {
+                toast.classList.add("translate-x-full", "opacity-0");
+            }, 3000);
+        }
+
+        function addMilestone(id, pts = 1) {
+            if (!solvedTasks.has(id)) {
+                solvedTasks.add(id);
+                score += pts;
+                updateProgressMetrics();
+            }
+        }
+
+        function updateProgressMetrics() {
+            const scoreElem = document.getElementById("progress-score");
+            const barElem = document.getElementById("progress-bar-fill");
+            const starsElem = document.getElementById("stars-count");
+
+            if (scoreElem) scoreElem.textContent = `${solvedTasks.size} / ${maxScorePossible} Tasks Completed`;
+            if (barElem) barElem.style.width = `${Math.min(100, (solvedTasks.size / maxScorePossible) * 100)}%`;
+            if (starsElem) starsElem.textContent = `${solvedTasks.size * 10}`;
+        }
+
+        // Robust Numeric Item Checker
+        function checkNumItem(elementId, expectedNum) {
+            const el = document.getElementById(elementId);
+            if (!el) return;
+            const sanitized = el.value.replace(/[^0-9.-]/g, '');
+            const val = parseFloat(sanitized);
+            const icon = document.getElementById(`icon-${elementId}`);
+
+            if (!isNaN(val) && Math.abs(val - expectedNum) < 0.1) {
+                if (icon) icon.className = "fa-solid fa-circle-check text-emerald-600";
+                triggerToast("Correct Answer!", "Currency calculation verified.", true);
+                addMilestone(elementId, 1);
+            } else {
+                if (icon) icon.className = "fa-solid fa-circle-xmark text-rose-600";
+                triggerToast("Incorrect", "Review multiplication/division by exchange rate.", false);
+            }
+        }
+
+        // Text Exact Matcher
+        function checkTextExact(elementId, validOptions) {
+            const el = document.getElementById(elementId);
+            if (!el) return;
+            const rawVal = el.value.trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+            const icon = document.getElementById(`icon-${elementId}`);
+
+            const isMatch = validOptions.some(opt => opt.toLowerCase().replace(/[^a-z0-9]/g, '') === rawVal);
+
+            if (isMatch) {
+                if (icon) icon.className = "fa-solid fa-circle-check text-emerald-600";
+                triggerToast("Correct!", "Answer verified.", true);
+                addMilestone(elementId, 1);
+            } else {
+                if (icon) icon.className = "fa-solid fa-circle-xmark text-rose-600";
+                triggerToast("Incorrect", "Check your comparison values.", false);
+            }
+        }
+
+        // Interactive Currency Converter Sandbox
+        function updateCurrencySandbox() {
+            const sym1 = document.getElementById("sb-symbol1").value || "£";
+            const sym2 = document.getElementById("sb-symbol2").value || "$";
+            const rate = parseFloat(document.getElementById("sb-rate").value) || 1.30;
+            const amt1 = parseFloat(document.getElementById("sb-amount1").value) || 250;
+
+            const resBox = document.getElementById("sb-output-res");
+            const tableView = document.getElementById("sb-table-view");
+
+            const converted = amt1 * rate;
+            if (resBox) resBox.textContent = `${sym2}${converted.toFixed(2)}`;
+
+            if (tableView) {
+                tableView.innerHTML = `
+                    <div class="p-2 bg-white rounded border">${sym1}1.00</div>
+                    <div class="p-2 bg-white rounded border">${sym2}${rate.toFixed(2)}</div>
+                    <div class="p-2 bg-white rounded border">${sym1}10.00</div>
+                    <div class="p-2 bg-white rounded border">${sym2}${(rate * 10).toFixed(2)}</div>
+                    <div class="p-2 bg-white rounded border">${sym1}100.00</div>
+                    <div class="p-2 bg-white rounded border">${sym2}${(rate * 100).toFixed(2)}</div>
+                    <div class="p-2 bg-emerald-100 rounded border border-emerald-300 font-bold">${sym1}${amt1.toFixed(2)}</div>
+                    <div class="p-2 bg-emerald-100 rounded border border-emerald-300 font-bold">${sym2}${converted.toFixed(2)}</div>
+                `;
+            }
+        }
+
+        // Reveal All Progress Solutions
+        function revealAllProgressSolutions() {
+            const solutions = {
+                'st-1a': 18,
+                'st-1c': 50,
+                'st-2a': 8.40,
+                'st-2c': 48,
+                'sc-a': 37800,
+                'sc-c': 2.8,
+                'bm-err': 'hannah',
+                'ex1-p1': 9440,
+                'ex1-diff': 760,
+                'ex2-p1': 2349,
+                'ex2-diff': 49,
+                'sec3-q1': 12.43,
+                'sec4-c1': 225.23,
+                'sec4-c2a': 54,
+                'sec4-c2b': 104,
+                'sec4-fl1': 15.91,
+                'sec4-tr1': 3115.30,
+                'dp-1-p': 25,
+                'dp-1-d': 32,
+                'dp-2-p': 21,
+                'dp-2-e': 25,
+                'dp-3-d': 672,
+                'dp-3-e': 625,
+                'pr-1a': 45.50,
+                'pr-1b': 10.40,
+                'pr-1c': 20.00,
+                'pr-2a': 9.40,
+                'pr-2b': 23.00,
+                'pr-3': 350,
+                'pr-4': 8,
+                'pr-5': 56.67,
+                'pr-6': 'london',
+                'pr-7': 2256.00
+            };
+
+            for (const [id, val] of Object.entries(solutions)) {
+                const el = document.getElementById(id);
+                if (el) {
+                    el.value = val;
+                    const icon = document.getElementById(`icon-${id}`);
+                    if (icon) icon.className = "fa-solid fa-circle-check text-emerald-600";
+                    addMilestone(id, 1);
+                }
+            }
+
+            triggerToast("Solutions Revealed", "All answer fields have been completed and marked.", true);
+        }
+    </script>
+</body>
+</html>
